@@ -1,75 +1,66 @@
-# Auditor Master Bot
+# Auditor bot for Telegram
 
-[![Demo del Bot](demo/thumbnail_bot.png)](demo/bot_demo.mp4)
+Send a ledger in Excel to a Telegram chat and get the audit findings back in plain language.
 
-## Contenido
+[![Video of the bot auditing a ledger](demo/thumbnail_bot.png)](demo/bot_demo.mp4)
 
--   [Descripción general](#descripción-general)
--   [Flujo de trabajo](#flujo-de-trabajo)
--   [Comandos disponibles](#comandos-disponibles)
--   [Arquitectura técnica](#arquitectura-técnica)
--   [Configuración y despliegue](#configuración-y-despliegue)
--   [Guía rápida de contribución](#guía-rápida-de-contribución)
+> **Status:** working prototype, tested with synthetic ledgers. The bot answers in Spanish.
 
-## Descripción general
+## What it finds
 
-Auditor Master Bot es un asistente de Telegram orientado a auditorías contables. Permite subir archivos Excel, los procesa en Databricks y muestra los hallazgos de forma resumida, incluyendo un resumen generado por LLM. Además, mantiene un histórico de resultados en SQLite y expone utilidades para consultar el estado reciente de las auditorías.
+- Duplicate transactions
+- Entries where debit and credit do not match
+- Missing required fields, such as company or account
+- Invalid dates
 
-## Flujo de trabajo
+You can then ask about the results by text or voice.
 
-1. **Subida de Excel**: el usuario envía el fichero `.xlsx` al bot.
-2. **Workspace Databricks**: el archivo se carga en Workspace Files y se lanza un job (`audit_xlsx_workspace_summary`).
-3. **Procesamiento**: el notebook calcula duplicados, desbalances, monedas inválidas, etc.
-4. **Registro en SQLite**: `utils/db.py` guarda (o actualiza) el resultado en `audits.db`.
-5. **Resumen LLM**: se genera un informe amigable con `utils/llm.summarize_audit_spanish`.
-6. **Respuesta al usuario**: el bot devuelve el resumen y deja la información disponible para futuras consultas.
+## How it works
 
-## Comandos disponibles
-
--   `/audit`: sube un Excel y ejecuta la auditoría completa.
--   `/audits`: lista las últimas auditorías con métricas clave.
--   `/history`: historial compacto con `llm_summary` si está disponible.
--   `/session`: muestra los archivos procesados en la sesión actual.
--   `/chat`: activa el modo conversación con el LLM (texto y voz).
--   `/reset`: limpia el historial de conversación del LLM.
-
-Los mensajes sin comando también se envían al LLM cuando el modo chat está activo.
-
-## Arquitectura técnica
-
--   **Handlers de Telegram** (`handlers/`):
-    -   `audit_xlsx.py`: flujo principal de auditoría y registro en SQLite.
-    -   `audits_list.py`, `history.py`: comandos de consulta.
-    -   `llm_chat.py`: conversación contextual usando los resultados más recientes.
--   **Integraciones**:
-    -   `utils/databricks_upload.py` y `wsfiles_check.py`: interacción con Workspace Files.
-    -   `utils/llm.py`: acceso a OpenAI (chat y Whisper).
--   **Persistencia**:
-    -   `utils/db.py`: esquema único (tabla `audits`) con upsert por `run_url`.
-    -   `audits.db`: base SQLite alojada localmente (ruta configurable via `SQLITE_PATH`).
-
-## Configuración y despliegue
-
-1. Crea y rellena `.env` (token de Telegram, host/token de Databricks, OpenAI API key).
-2. Instala dependencias: `pip install -r requirements.txt`.
-3. Inicializa la base local: `python -c "from utils.db import init_db; init_db()"`.
-4. Ejecuta el bot: `python app.py`.
-
-### Variables principales en `.env`
-
-```
-TELEGRAM_BOT_TOKEN=...
-DATABRICKS_HOST=...
-DATABRICKS_TOKEN=...
-OPENAI_API_KEY=...
-SQLITE_PATH=audits.db
+```mermaid
+flowchart LR
+    T[Excel in Telegram] --> D[Databricks job<br/>runs the checks]
+    D --> S[(SQLite<br/>audit history)]
+    D --> L[OpenAI<br/>writes the summary]
+    L --> R[Reply in the chat]
 ```
 
-## Guía rápida de contribución
+The checks are plain code. The language model only writes up what they found.
 
-1. Crea una rama (`git checkout -b feature/nueva-funcionalidad`).
-2. Añade/actualiza pruebas o scripts según corresponda.
-3. Ejecuta formatters y linting (consulta `formatters/`).
-4. Envía un PR describiendo el cambio y cualquier requerimiento adicional (migraciones, tokens, etc.).
+## Commands
 
-¡Listo! Revisa el vídeo de la demo para ver el bot en acción antes de presentar tus cambios.
+| Command | What it does |
+|---|---|
+| `/audit` | Audit an Excel file |
+| `/audits` | Latest audits with their key figures |
+| `/history` | Past audits with their summary |
+| `/session` | Files from this session |
+| `/chat` | Ask about the results, by text or voice |
+| `/reset` | Clear the conversation |
+
+## Run it
+
+You need a Telegram bot token, an OpenAI key and a Databricks workspace. The Databricks job runs the code in `NotebookDBricks.txt`.
+
+1. Create a `.env` file:
+
+   ```
+   TELEGRAM_TOKEN=...
+   OPENAI_API_KEY=...
+   DATABRICKS_HOST=...
+   DATABRICKS_TOKEN=...
+   DATABRICKS_JOB_ID_AUDIT=...
+   DATABRICKS_TASK_KEY=...
+   DATABRICKS_WS_BASE=/Users/you@example.com/bot_audit
+   DATABRICKS_DBFS_BASE=/Users/you@example.com/bot_audit
+   ```
+
+2. Install and start:
+
+   ```bash
+   pip install -r requirements.txt openai
+   python -c "from utils.db import init_db; init_db()"
+   python app.py
+   ```
+
+The `audit_sintetico_*.xlsx` files are synthetic ledgers to try it with.
