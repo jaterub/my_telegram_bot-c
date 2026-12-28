@@ -1,6 +1,8 @@
 # Auditor bot for Telegram
 
-Send a ledger in Excel to a Telegram chat and get the audit findings back in plain language.
+**Send a ledger in Excel to a Telegram chat and get the audit findings back in plain language.**
+
+An accountant can check a ledger from a phone, without opening Excel or learning a new tool. See it with the rest of my work at [jaterub.github.io](https://jaterub.github.io).
 
 [![Video of the bot auditing a ledger](demo/thumbnail_bot.png)](demo/bot_demo.mp4)
 
@@ -26,6 +28,12 @@ flowchart LR
 ```
 
 The checks are plain code. The language model only writes up what they found.
+
+## Known limits
+
+- **Duplicates are over-reported.** Every row that shares a company and transaction ID is flagged, so a normal entry with several lines counts too.
+- **Amounts must use a decimal comma.** A dot is read as a thousands separator, so `100.5` becomes `1005`.
+- **It has no automated tests of the checks yet.**
 
 ## Commands
 
