@@ -34,6 +34,10 @@ The checks are plain code. The language model only writes up what they found.
 - **Code finds, the model explains.** The checks are fixed rules in the Databricks notebook, so the same file gives the same alerts.
 - **An alert is a prompt to look, not a verdict.** A repeated ID can be a duplicate or a normal entry with several lines. The bot shows both and a person decides.
 
+## How I built it
+
+I built the first version in autumn 2025. AI coding agents helped later with the clean-up: the README, dead code, the `/history` fix and the command tests.
+
 ## What it would need for real use
 
 - **Access control.** Anyone who finds the bot can use it, and all chats share the same history.
