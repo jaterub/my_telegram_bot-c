@@ -1,16 +1,16 @@
 # Auditor bot for Telegram
 
-**Send a ledger in Excel to a Telegram chat and get the audit findings back in plain language.**
+**An integration prototype: one flow that joins Telegram, Databricks, SQLite and OpenAI.**
 
-An accountant can check a ledger from a phone, without opening Excel or learning a new tool. See it with the rest of my work at [jaterub.github.io](https://jaterub.github.io).
+Send a ledger in Excel to a Telegram chat. Databricks runs the checks, a language model explains the alerts, and you can ask about them by text or voice. The goal was to connect the pieces end to end, not to build an audit product. See it with the rest of my work at [jaterub.github.io](https://jaterub.github.io).
 
 [![Video of the bot auditing a ledger](demo/thumbnail_bot.png)](demo/bot_demo.mp4)
 
-> **Status:** working prototype, tested with synthetic ledgers. The bot answers in Spanish.
+> **Status:** prototype for one user, tried with synthetic ledgers that contain errors on purpose. The bot answers in Spanish.
 
-## What it finds
+## What it alerts about
 
-- Duplicate transactions
+- Transaction IDs that appear more than once in a company
 - Entries where debit and credit do not match
 - Missing required fields, such as company or account
 - Invalid dates
@@ -29,11 +29,17 @@ flowchart LR
 
 The checks are plain code. The language model only writes up what they found.
 
-## Known limits
+## Design choices
 
-- **Duplicates are over-reported.** Every row that shares a company and transaction ID is flagged, so a normal entry with several lines counts too.
-- **Amounts must use a decimal comma.** A dot is read as a thousands separator, so `100.5` becomes `1005`.
-- **It has no automated tests of the checks yet.**
+- **Code finds, the model explains.** The checks are fixed rules in the Databricks notebook, so the same file gives the same alerts.
+- **An alert is a prompt to look, not a verdict.** A repeated ID can be a duplicate or a normal entry with several lines. The bot shows both and a person decides.
+
+## What it would need for real use
+
+- **Access control.** Anyone who finds the bot can use it, and all chats share the same history.
+- **A shared database.** SQLite is a local file, enough for one user.
+- **Number formats.** A dot is read as a thousands separator, so `100.5` becomes `1005`.
+- **Tests of the checks.** Today the tests cover the chat commands only.
 
 ## Commands
 
@@ -48,7 +54,7 @@ The checks are plain code. The language model only writes up what they found.
 
 ## Run it
 
-You need a Telegram bot token, an OpenAI key and a Databricks workspace. The Databricks job runs the code in `NotebookDBricks.txt`.
+You need Python 3.11, a Telegram bot token, an OpenAI key and a Databricks workspace. The Databricks job runs the code in `NotebookDBricks.txt`.
 
 1. Create a `.env` file:
 
@@ -58,17 +64,16 @@ You need a Telegram bot token, an OpenAI key and a Databricks workspace. The Dat
    DATABRICKS_HOST=...
    DATABRICKS_TOKEN=...
    DATABRICKS_JOB_ID_AUDIT=...
-   DATABRICKS_TASK_KEY=...
    DATABRICKS_WS_BASE=/Users/you@example.com/bot_audit
-   DATABRICKS_DBFS_BASE=/Users/you@example.com/bot_audit
    ```
 
 2. Install and start:
 
    ```bash
-   pip install -r requirements.txt openai
-   python -c "from utils.db import init_db; init_db()"
+   pip install -r requirements.txt
    python app.py
    ```
+
+To run the tests, without keys or network: `python -m unittest`.
 
 The `audit_sintetico_*.xlsx` files are synthetic ledgers to try it with.

@@ -55,7 +55,7 @@ def get_param(name, default=""):
         return os.getenv(name.upper(), default).strip() or default
 
 WS_PATH = get_param("ws_path", "")
-WS_DIR  = get_param("ws_dir", "/Users/ja.tejeror@gmail.com/bot_audit")
+WS_DIR  = get_param("ws_dir", "/Users/you@example.com/bot_audit")
 
 # -------- 2) Workspace Files helpers --------
 session = requests.Session()
